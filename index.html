@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Filmz Short TikTok Uploader</title></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Filmz Short TikTok Uploader</title></head><body>
 <h1>Filmz Short TikTok Uploader</h1>
 <p>Filmz Short TikTok Uploader is a personal upload tool for the owner of the TikTok account @filmzshort2. It helps the account owner send their own edited movie-recap Shorts to their TikTok inbox as drafts, where they review, edit the caption, and post them in TikTok.</p>
 <p>This tool is for the account owner's own use. It is not a public service and does not offer accounts to other users.</p>
@@ -6,10 +6,12 @@
 <p>Contact: igsameerop2@gmail.com<br>TikTok: <a href="https://www.tiktok.com/@filmzshort2">https://www.tiktok.com/@filmzshort2</a></p>
 <hr>
 <h2>Owner token exchange</h2>
-<p id="codeStatus">Checking authorisation code…</p>
-<p>This box is only for the account owner after TikTok authorisation. The client secret is sent only to TikTok's token endpoint (open.tiktokapis.com) from your browser. It is not stored on this page. Never paste the resulting token into chat; put it only into the secure form Muse gives you.</p>
-<label>Sandbox Client Secret<br><input id="secret" type="password" autocomplete="off" style="width:100%;max-width:520px"></label>
-<p><button id="exchange" type="button">Exchange code for token</button></p>
+<p><b>Sahi order:</b> 1) Pehle Sandbox Client Secret yahan paste karo. 2) Neeche wala bara button dabao, TikTok authorize page khulega. 3) Continue dabao. 4) Wapas is page par token khud ban jayega, secret dobara paste nahi karna.</p>
+<p id="codeStatus">Checking…</p>
+<p>The secret stays only in this browser tab (session storage) until the exchange finishes, then it is cleared. It is sent only to TikTok's token endpoint. Never paste the resulting token into chat; put it only into the secure form Muse gives you.</p>
+<label>Sandbox Client Secret<br><input id="secret" type="password" autocomplete="off" style="width:100%;max-width:520px;font-size:18px;padding:10px"></label>
+<p><button id="saveAuthorize" type="button" style="font-size:18px;padding:12px 18px">1. Secret save karo + Authorize kholo</button></p>
+<p><button id="exchange" type="button">Exchange code for token (manual)</button></p>
 <p id="result"></p>
 <label>Access token<br><textarea id="accessToken" readonly rows="4" style="width:100%;max-width:720px"></textarea></label>
 <p><button id="copyAccess" type="button">Copy access token</button></p>
@@ -17,13 +19,13 @@
 <script>
 const params = new URLSearchParams(location.search);
 const code = params.get('code');
-document.getElementById('codeStatus').textContent = code ? 'Authorisation code received. Paste the Sandbox Client Secret and press Exchange promptly; codes expire quickly.' : 'No authorisation code in this URL yet.';
-document.getElementById('exchange').onclick = async () => {
-  const result = document.getElementById('result');
-  const secret = document.getElementById('secret').value.trim();
-  if (!code) { result.textContent = 'No code found. Authorise again first.'; return; }
-  if (!secret) { result.textContent = 'Paste the Sandbox Client Secret first.'; return; }
-  result.textContent = 'Exchanging…';
+const authorizeUrl = 'https://www.tiktok.com/v2/auth/authorize/?client_key=sbawobvdlmgxtplfpa&scope=user.info.basic%2Cvideo.upload&response_type=code&redirect_uri=https%3A%2F%2Figsameerop2-crypto.github.io%2Ffilmz-short-tiktok%2F&state=filmzshort';
+const statusEl = document.getElementById('codeStatus');
+const resultEl = document.getElementById('result');
+async function doExchange(secret) {
+  if (!code) { resultEl.textContent = 'Code nahi hai. Pehle secret paste karke bara button dabao.'; return; }
+  if (!secret) { resultEl.textContent = 'Secret paste karo pehle.'; return; }
+  resultEl.textContent = 'Exchanging…';
   const body = new URLSearchParams({
     client_key: 'sbawobvdlmgxtplfpa',
     client_secret: secret,
@@ -38,23 +40,44 @@ document.getElementById('exchange').onclick = async () => {
       body: body
     });
     const data = await r.json();
+    sessionStorage.removeItem('filmz_tiktok_secret');
     if (data.access_token) {
       document.getElementById('accessToken').value = data.access_token;
       document.getElementById('refreshToken').value = data.refresh_token || '';
-      result.textContent = 'Success. Scope: ' + (data.scope || '') + ' · Access token expires in ' + (data.expires_in || '?') + ' seconds. Copy it into the secure form Muse gave you. Do not paste it into chat.';
+      resultEl.textContent = 'Success. Scope: ' + (data.scope || '') + ' · Access token expires in ' + (data.expires_in || '?') + ' seconds. Copy access token dabakar secure form mein paste karo. Chat mein mat bhejna.';
       history.replaceState({}, '', location.pathname);
     } else {
-      result.textContent = 'TikTok response: ' + JSON.stringify(data);
+      resultEl.textContent = 'TikTok response: ' + JSON.stringify(data) + ' — Dobara try: secret paste karke bara button dabao, Continue ke baad token khud banega.';
     }
   } catch (e) {
-    result.textContent = 'Exchange failed in browser: ' + e.message;
+    resultEl.textContent = 'Exchange failed in browser: ' + e.message;
   }
+}
+document.getElementById('saveAuthorize').onclick = () => {
+  const secret = document.getElementById('secret').value.trim();
+  if (!secret) { resultEl.textContent = 'Pehle Sandbox Client Secret paste karo, phir ye button dabao.'; return; }
+  sessionStorage.setItem('filmz_tiktok_secret', secret);
+  location.href = authorizeUrl;
 };
+document.getElementById('exchange').onclick = () => doExchange(document.getElementById('secret').value.trim());
 document.getElementById('copyAccess').onclick = async () => {
   const t = document.getElementById('accessToken');
+  if (!t.value) { resultEl.textContent = 'Token abhi nahi bana. Pehle secret paste karke bara button dabao.'; return; }
   t.select();
-  try { await navigator.clipboard.writeText(t.value); document.getElementById('result').textContent = 'Access token copied. Paste it only into the secure form.'; }
-  catch (e) { document.execCommand('copy'); }
+  try { await navigator.clipboard.writeText(t.value); resultEl.textContent = 'Access token copied. Paste it only into the secure form.'; }
+  catch (e) { document.execCommand('copy'); resultEl.textContent = 'Access token copied. Paste it only into the secure form.'; }
 };
+if (code) {
+  const saved = sessionStorage.getItem('filmz_tiktok_secret');
+  if (saved) {
+    statusEl.textContent = 'Code mil gaya, secret pehle se save hai — token khud ban raha hai, kuch mat dabao.';
+    document.getElementById('secret').value = saved;
+    doExchange(saved);
+  } else {
+    statusEl.textContent = 'Code mil gaya lekin secret save nahi tha. Secret paste karke Exchange dabao, jaldi — code expire ho jata hai.';
+  }
+} else {
+  statusEl.textContent = 'Step 1: Sandbox Client Secret paste karo, phir bara button dabao.';
+}
 </script>
 </body></html>
