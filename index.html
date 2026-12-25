@@ -4,4 +4,57 @@
 <p>This tool is for the account owner's own use. It is not a public service and does not offer accounts to other users.</p>
 <p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
 <p>Contact: igsameerop2@gmail.com<br>TikTok: <a href="https://www.tiktok.com/@filmzshort2">https://www.tiktok.com/@filmzshort2</a></p>
+<hr>
+<h2>Owner token exchange</h2>
+<p id="codeStatus">Checking authorisation code…</p>
+<p>This box is only for the account owner after TikTok authorisation. The client secret is sent only to TikTok's token endpoint (open.tiktokapis.com) from your browser. It is not stored on this page. Never paste the resulting token into chat; put it only into the secure form Muse gives you.</p>
+<label>Sandbox Client Secret<br><input id="secret" type="password" autocomplete="off" style="width:100%;max-width:520px"></label>
+<p><button id="exchange" type="button">Exchange code for token</button></p>
+<p id="result"></p>
+<label>Access token<br><textarea id="accessToken" readonly rows="4" style="width:100%;max-width:720px"></textarea></label>
+<p><button id="copyAccess" type="button">Copy access token</button></p>
+<label>Refresh token<br><textarea id="refreshToken" readonly rows="4" style="width:100%;max-width:720px"></textarea></label>
+<script>
+const params = new URLSearchParams(location.search);
+const code = params.get('code');
+document.getElementById('codeStatus').textContent = code ? 'Authorisation code received. Paste the Sandbox Client Secret and press Exchange promptly; codes expire quickly.' : 'No authorisation code in this URL yet.';
+document.getElementById('exchange').onclick = async () => {
+  const result = document.getElementById('result');
+  const secret = document.getElementById('secret').value.trim();
+  if (!code) { result.textContent = 'No code found. Authorise again first.'; return; }
+  if (!secret) { result.textContent = 'Paste the Sandbox Client Secret first.'; return; }
+  result.textContent = 'Exchanging…';
+  const body = new URLSearchParams({
+    client_key: 'sbawobvdlmgxtplfpa',
+    client_secret: secret,
+    code: code,
+    grant_type: 'authorization_code',
+    redirect_uri: 'https://igsameerop2-crypto.github.io/filmz-short-tiktok/'
+  });
+  try {
+    const r = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: body
+    });
+    const data = await r.json();
+    if (data.access_token) {
+      document.getElementById('accessToken').value = data.access_token;
+      document.getElementById('refreshToken').value = data.refresh_token || '';
+      result.textContent = 'Success. Scope: ' + (data.scope || '') + ' · Access token expires in ' + (data.expires_in || '?') + ' seconds. Copy it into the secure form Muse gave you. Do not paste it into chat.';
+      history.replaceState({}, '', location.pathname);
+    } else {
+      result.textContent = 'TikTok response: ' + JSON.stringify(data);
+    }
+  } catch (e) {
+    result.textContent = 'Exchange failed in browser: ' + e.message;
+  }
+};
+document.getElementById('copyAccess').onclick = async () => {
+  const t = document.getElementById('accessToken');
+  t.select();
+  try { await navigator.clipboard.writeText(t.value); document.getElementById('result').textContent = 'Access token copied. Paste it only into the secure form.'; }
+  catch (e) { document.execCommand('copy'); }
+};
+</script>
 </body></html>
