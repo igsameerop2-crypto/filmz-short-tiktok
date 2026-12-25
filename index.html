@@ -15,6 +15,7 @@
 <p id="result"></p>
 <label>Access token<br><textarea id="accessToken" readonly rows="4" style="width:100%;max-width:720px"></textarea></label>
 <p><button id="copyAccess" type="button">Copy access token</button></p>
+<p><button id="copyAndForm" type="button" style="font-size:18px;padding:12px 18px">Token copy karke secure form kholo</button></p>
 <label>Refresh token<br><textarea id="refreshToken" readonly rows="4" style="width:100%;max-width:720px"></textarea></label>
 <script>
 const params = new URLSearchParams(location.search);
@@ -66,6 +67,12 @@ document.getElementById('copyAccess').onclick = async () => {
   t.select();
   try { await navigator.clipboard.writeText(t.value); resultEl.textContent = 'Access token copied. Paste it only into the secure form.'; }
   catch (e) { document.execCommand('copy'); resultEl.textContent = 'Access token copied. Paste it only into the secure form.'; }
+};
+document.getElementById('copyAndForm').onclick = async () => {
+  const t = document.getElementById('accessToken');
+  if (!t.value) { resultEl.textContent = 'Token abhi nahi bana. Pehle secret paste karke bara button dabao.'; return; }
+  try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); }
+  location.href = 'https://agent.meta.ai/connect/api-key?service=tiktok-sandbox&spec=eyJjb25uZWN0b3IiOnsiaG9zdHMiOlsib3Blbi50aWt0b2thcGlzLmNvbSJdLCJtb2RlIjoiYXBpX2tleSIsIm5hbWUiOiJjdXN0b20udGlrdG9rLXNhbmRib3giLCJ0b2tlbl9wcm94eSI6W3siZmllbGQiOiJhY2Nlc3NfdG9rZW4iLCJwbGFjZW1lbnQiOiJiZWFyZXJfaGVhZGVyIn1dfSwidmVyc2lvbiI6Mn0&session_id=0ca15735-2f69-43cc-9d56-51d4383c66fd';
 };
 if (code) {
   const saved = sessionStorage.getItem('filmz_tiktok_secret');
